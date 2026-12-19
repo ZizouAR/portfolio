@@ -102,7 +102,9 @@ Puis dans *Environment variables* :
 | `TRAEFIK_CERTRESOLVER` | resolver de certificats de Traefik, `letsencrypt` par défaut |
 | `IMAGE` | autre image ou tag, `ghcr.io/zizouar/portfolio:latest` par défaut |
 
-Les trois noms `TRAEFIK_*` doivent correspondre à la configuration de Traefik (v2 ou v3, fournisseur Swarm) :
+Traefik tourne en v3 avec le fournisseur docker (`--providers.docker`) : il lit les labels des **conteneurs** (`labels`
+de la stack), pas ceux du service Swarm (`deploy.labels`). Les trois noms `TRAEFIK_*` doivent correspondre à sa
+configuration :
 
 - le réseau : `docker network ls --filter driver=overlay` sur un manager ;
 - l'entrypoint et le resolver : dans la config statique de Traefik, `--entrypoints.<nom>.address=:443` et
