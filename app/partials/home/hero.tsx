@@ -59,17 +59,16 @@ const Hero = () => (
             <p className="mx-auto max-w-2xl animate-fade-up text-pretty text-lg leading-relaxed text-zinc-500 opacity-0 [animation-delay:400ms] md:text-xl dark:text-zinc-400">
                 Je suis <span className="font-medium text-foreground">{profile.firstName} {profile.lastName}</span>,{" "}
                 {profile.role.toLowerCase()} à {profile.city}. Je conçois, développe et mets en ligne des logiciels sur
-                mesure pour les startups, les PME et les agences : un seul interlocuteur, du cahier des charges à la
-                maintenance.
+                mesure : un seul interlocuteur, du cahier des charges à la maintenance.
             </p>
 
             <div className="flex animate-fade-up flex-col justify-center gap-4 pt-2 opacity-0 [animation-delay:550ms] sm:flex-row">
                 <QuoteButton label="Demander un devis gratuit" />
                 <a
-                    href="#realisations"
+                    href="#services"
                     className="rounded-full border border-zinc-200 px-8 py-3.5 font-semibold transition-all hover:scale-105 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
                 >
-                    Voir mes réalisations
+                    Voir mes services
                 </a>
             </div>
 

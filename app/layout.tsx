@@ -13,9 +13,11 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const fullName = `${profile.firstName} ${profile.lastName}`;
 const title = `${fullName} — ${profile.role} à ${profile.city}`;
 const description =
-  "Développement d’applications web, mobiles et de logiciels métier sur mesure pour startups, PME et agences, partout en Algérie. Devis gratuit, réponse sous 24 h.";
+  "Développement d’applications web, mobiles et de logiciels métier sur mesure, partout en Algérie. Devis gratuit, réponse sous 24 h.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(profile.siteUrl),
+  alternates: { canonical: "/" },
   title: {
     default: title,
     template: `%s · ${fullName}`,
@@ -25,6 +27,8 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "fr_DZ",
+    url: "/",
+    siteName: fullName,
     title,
     description,
   },
@@ -36,6 +40,7 @@ const jsonLd = {
   "@type": "ProfessionalService",
   name: title,
   description,
+  url: profile.siteUrl,
   email: profile.email,
   areaServed: { "@type": "Country", name: "Algérie" },
   address: { "@type": "PostalAddress", addressLocality: profile.city, addressCountry: "DZ" },

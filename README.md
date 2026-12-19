@@ -1,6 +1,6 @@
 # Site — Zineddine Ait Rabah, ingénieur logiciel indépendant
 
-Site commercial de l'activité d'indépendant : il s'adresse aux clients (startups, PME, agences, en Algérie)
+Site commercial de l'activité d'indépendant : il s'adresse aux clients en Algérie
 et les amène vers une demande de devis. Une seule page, en français, thème clair/sombre.
 
 ## Stack
@@ -29,13 +29,13 @@ Tout le texte du site est dans `app/data/profile.ts`, les sections ne font que l
 | Services | `services` |
 | Arguments « Pourquoi moi » | `strengths` |
 | Étapes d'un projet | `steps` |
-| Réalisations | `caseStudies` |
 | Références (section dédiée) | `references` (+ `public/logos/`) |
 | Parcours (« À propos ») | `experiences` |
 | FAQ | `faq` |
 | Choix du formulaire de devis (types, budgets, délais) | `projectTypes`, `budgets`, `timelines` |
 
-Ordre des sections : `app/page.tsx`. Titre et description pour Google : `app/layout.tsx`.
+Ordre des sections : `app/page.tsx`. Titre et description pour Google : `app/layout.tsx`. Adresse du site
+(balises Google, `sitemap.xml`, `robots.txt`) : `siteUrl` dans `profile`.
 
 Section « Références » : une vignette par entrée de `references` (logo, activité, lien vers le site), dans l'ordre
 de la liste. Chaque logo existe en deux versions, couleur pour le thème clair et blanche pour le sombre
@@ -43,9 +43,68 @@ de la liste. Chaque logo existe en deux versions, couleur pour le thème clair e
 
 ## Formulaire de devis
 
-Il n'y a pas de serveur d'envoi : le formulaire ouvre la messagerie du visiteur avec la demande déjà rédigée.
-Pour recevoir les demandes directement, brancher un service (Resend, Formspree…) dans `app/partials/home/quote.tsx`.
+Les demandes partent par email depuis le serveur, avec [Resend](https://resend.com) (gratuit jusqu'à 3 000 emails
+par mois) : `app/actions/send-quote.ts`. L'email arrive dans votre boîte ; « Répondre » écrit directement au client.
+
+1. Créer un compte Resend, puis une clé d'API (*API Keys*).
+2. Copier `.env.example` en `.env.local` et y mettre la clé (`RESEND_API_KEY`). Relancer `npm run dev`.
+3. En ligne : les mêmes variables se définissent dans Portainer, sur la stack (voir « Déployer »).
+
+Sans domaine vérifié, Resend envoie depuis son adresse de test et seulement à l'email du compte Resend : si ce
+n'est pas celui de `profile.ts`, le mettre dans `QUOTE_TO_EMAIL`. Une fois le nom de domaine du site acheté, le
+vérifier chez Resend (*Domains*) et choisir l'expéditeur avec `QUOTE_FROM_EMAIL`, par ex. `Site <devis@zineddine-aitrabah.com>`.
+
+Si l'envoi échoue, le visiteur voit un message et un lien qui ouvre la demande, déjà rédigée, dans sa messagerie.
+Les robots qui remplissent le champ invisible `website` sont ignorés sans envoi.
 
 ## Déployer
 
-Le plus simple : importer le dépôt sur [Vercel](https://vercel.com/new). Chaque push sur `main` redéploie le site.
+Le site tourne dans un conteneur Docker, déployé en stack Docker Swarm depuis Portainer.
+
+- `Dockerfile` : construit l'image de production (Next.js en sortie `standalone`, Node 24, utilisateur non root).
+- `docker-compose.yml` : la stack Swarm (1 réplique, mise à jour sans coupure, retour arrière automatique).
+
+Swarm ne construit pas d'image : on la construit, on la pousse sur un registre, puis la stack la récupère.
+
+**1. Construire et pousser l'image** (registre GitHub, `ghcr.io`) :
+
+```bash
+# Une fois : se connecter avec un token GitHub ayant le droit write:packages
+echo <TOKEN> | docker login ghcr.io -u <utilisateur-github> --password-stdin
+
+docker build -t ghcr.io/zizouar/portfolio:latest .
+docker push ghcr.io/zizouar/portfolio:latest
+```
+
+Si le serveur n'a pas la même architecture que la machine qui construit (ex. serveur ARM), ajouter
+`--platform linux/amd64` ou `linux/arm64` au `docker build`.
+
+**2. Créer la stack dans Portainer** : *Stacks → Add stack*, coller `docker-compose.yml` (ou pointer sur le dépôt
+git), puis dans *Environment variables* :
+
+| Variable | |
+|---|---|
+| `DOMAIN` | nom de domaine du site, `zineddine-aitrabah.com` par défaut (le `www` y redirige) |
+| `RESEND_API_KEY` | obligatoire, le déploiement échoue sans elle |
+| `QUOTE_TO_EMAIL`, `QUOTE_FROM_EMAIL` | facultatives (voir « Formulaire de devis ») |
+| `TRAEFIK_NETWORK` | réseau overlay de Traefik, `traefik-public` par défaut |
+| `TRAEFIK_ENTRYPOINT` | entrypoint HTTPS de Traefik, `websecure` par défaut |
+| `TRAEFIK_CERTRESOLVER` | resolver de certificats de Traefik, `letsencrypt` par défaut |
+| `IMAGE` | autre image ou tag, `ghcr.io/zizouar/portfolio:latest` par défaut |
+
+Si le paquet ghcr.io est privé, déclarer le registre dans Portainer (*Registries*) pour que les nœuds puissent tirer
+l'image.
+
+**3. Traefik** : la stack se branche sur Traefik (v2 ou v3, fournisseur Swarm) par les labels du service ; aucun
+port n'est ouvert sur les nœuds. Les trois noms `TRAEFIK_*` doivent correspondre à la configuration de Traefik :
+
+- le réseau : `docker network ls --filter driver=overlay` sur un manager ;
+- l'entrypoint et le resolver : dans la config statique de Traefik, `--entrypoints.<nom>.address=:443` et
+  `--certificatesresolvers.<nom>.acme…` (ou leurs équivalents dans `traefik.yml`).
+
+Le DNS du domaine doit pointer vers le Swarm avant le déploiement, pour que Let's Encrypt délivre le certificat.
+La redirection HTTP → HTTPS n'est pas dans cette stack : elle se règle d'habitude une fois pour toutes dans Traefik,
+sur l'entrypoint HTTP.
+
+**Mettre à jour le site** : reconstruire et pousser l'image, puis dans Portainer *Update the stack* en cochant
+*Re-pull image*. La nouvelle version démarre avant l'arrêt de l'ancienne.

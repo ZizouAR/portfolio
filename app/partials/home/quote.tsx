@@ -1,10 +1,11 @@
 "use client"
 
-import { ChevronDown, Github, Linkedin, Mail, MapPin, Send } from "lucide-react"
-import { useState, type ChangeEvent, type FormEvent } from "react"
+import { CircleCheck, ChevronDown, Github, Linkedin, LoaderCircle, Mail, MapPin, Send } from "lucide-react"
+import { startTransition, useActionState, useState, type ChangeEvent, type FormEvent } from "react"
+import { sendQuote, type QuoteResult } from "../../actions/send-quote"
 import Reveal from "../../components/reveal"
 import SectionHeader, { Accent } from "../../components/section-header"
-import { afterQuote, budgets, profile, projectTypes, timelines } from "../../data/profile"
+import { afterQuote, budgets, profile, projectTypes, QUOTE_HONEYPOT, timelines } from "../../data/profile"
 
 interface QuoteRequest {
     name: string
@@ -28,7 +29,9 @@ const EMPTY_REQUEST: QuoteRequest = {
     description: "",
 }
 
-/** Le site n'a pas de serveur d'envoi : la demande s'ouvre, déjà rédigée, dans la messagerie du visiteur. */
+const IDLE: QuoteResult = { status: "idle" }
+
+/** Solution de secours si l'envoi échoue : la demande s'ouvre, déjà rédigée, dans la messagerie du visiteur. */
 const toMailto = (to: string, r: QuoteRequest): string => {
     const subject = `Demande de devis — ${r.projectType}${r.company !== "" ? ` (${r.company})` : ""}`
     const body = [
@@ -89,24 +92,73 @@ const SelectField = ({ id, label, value, options, onChange }: SelectFieldProps) 
 
 const QuoteForm = () => {
     const [request, setRequest] = useState<QuoteRequest>(EMPTY_REQUEST)
-    const [opened, setOpened] = useState(false)
+    /** L'email de la dernière demande envoyée : tant qu'il est là, on affiche la confirmation. */
+    const [sentTo, setSentTo] = useState<string | null>(null)
+
+    const [result, submit, pending] = useActionState(async (previous: QuoteResult, formData: FormData) => {
+        const next = await sendQuote(previous, formData)
+        if (next.status === "sent") {
+            setSentTo(String(formData.get("email") ?? ""))
+            setRequest(EMPTY_REQUEST)
+        }
+        return next
+    }, IDLE)
 
     const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target
         setRequest((prev) => ({ ...prev, [name]: value }))
     }
 
+    /* Envoi à la main plutôt que par `action` : React viderait le formulaire, même en cas d'erreur. */
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
-        window.location.href = toMailto(profile.email, request)
-        setOpened(true)
+        const formData = new FormData(e.currentTarget)
+        startTransition(() => submit(formData))
+    }
+
+    if (sentTo !== null) {
+        return (
+            <div
+                role="status"
+                className="flex flex-col items-center gap-5 rounded-3xl border border-emerald-500/20 bg-emerald-500/[0.04] p-8 text-center backdrop-blur-sm md:p-12"
+            >
+                <CircleCheck className="h-12 w-12 text-emerald-500" aria-hidden />
+                <div className="space-y-2">
+                    <h3 className="text-2xl font-bold tracking-tight">Demande envoyée, merci !</h3>
+                    <p className="leading-relaxed text-zinc-500 dark:text-zinc-400">
+                        Je l’ai bien reçue et vous réponds sous {profile.responseTime}
+                        {sentTo !== "" ? (
+                            <>
+                                {" "}
+                                à <span className="font-medium text-foreground">{sentTo}</span>
+                            </>
+                        ) : null}
+                        .
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => setSentTo(null)}
+                    className="cursor-pointer text-sm font-medium text-violet-600 underline-offset-4 hover:underline dark:text-violet-400"
+                >
+                    Envoyer une autre demande
+                </button>
+            </div>
+        )
     }
 
     return (
         <form
             onSubmit={handleSubmit}
+            aria-busy={pending}
             className="space-y-5 rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-6 backdrop-blur-sm md:p-8"
         >
+            {/* Piège à robots : hors de l'écran, ignoré par les lecteurs d'écran et la navigation au clavier. */}
+            <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden>
+                <label htmlFor={QUOTE_HONEYPOT}>Ne pas remplir</label>
+                <input id={QUOTE_HONEYPOT} name={QUOTE_HONEYPOT} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+            </div>
+
             <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
                     <label htmlFor="name" className={LABEL_CLASS}>
@@ -156,19 +208,32 @@ const QuoteForm = () => {
                 />
             </div>
 
+            {result.status === "error" && !pending ? (
+                <div role="alert" className="space-y-1.5 rounded-2xl border border-rose-500/20 bg-rose-500/[0.05] px-4 py-3.5 text-sm">
+                    <p className="text-rose-600 dark:text-rose-400">{result.message}</p>
+                    <a
+                        href={toMailto(profile.email, request)}
+                        className="inline-block font-medium text-foreground underline underline-offset-4"
+                    >
+                        Ouvrir la demande dans ma messagerie
+                    </a>
+                </div>
+            ) : null}
+
             <button
                 type="submit"
-                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-violet-500 to-purple-600 py-4 font-semibold text-white shadow-lg shadow-violet-500/25 transition-all duration-300 hover:scale-[1.01] hover:opacity-90 active:scale-[0.99]"
+                disabled={pending}
+                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-violet-500 to-purple-600 py-4 font-semibold text-white shadow-lg shadow-violet-500/25 transition-all duration-300 hover:scale-[1.01] hover:opacity-90 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 disabled:hover:scale-100"
             >
-                <Send className="h-5 w-5" aria-hidden />
-                Envoyer ma demande de devis
+                {pending ? (
+                    <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden />
+                ) : (
+                    <Send className="h-5 w-5" aria-hidden />
+                )}
+                {pending ? "Envoi en cours…" : "Envoyer ma demande de devis"}
             </button>
 
-            <p className="text-center text-xs text-zinc-500" aria-live="polite">
-                {opened
-                    ? "Votre messagerie s’est ouverte avec la demande prête : il ne reste qu’à l’envoyer."
-                    : "Gratuit et sans engagement. La demande s’ouvre dans votre messagerie, prête à être envoyée."}
-            </p>
+            <p className="text-center text-xs text-zinc-500">Gratuit et sans engagement.</p>
         </form>
     )
 }

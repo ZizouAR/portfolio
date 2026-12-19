@@ -1,0 +1,58 @@
+# Stack Docker Swarm pour Portainer (Stacks → Add stack), derrière Traefik (v2 ou v3, fournisseur Swarm).
+# Swarm ne construit pas d'image : celle-ci doit être sur un registre (voir README, « Déployer »).
+# Les ${…} sont à définir dans Portainer, section « Environment variables » de la stack.
+
+services:
+  web:
+    image: ${IMAGE:-ghcr.io/zizouar/portfolio:latest}
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      RESEND_API_KEY: ${RESEND_API_KEY:?RESEND_API_KEY est obligatoire}
+      QUOTE_TO_EMAIL: ${QUOTE_TO_EMAIL:-}
+      QUOTE_FROM_EMAIL: ${QUOTE_FROM_EMAIL:-}
+    # Aucun port publié : seul Traefik atteint le site, par son réseau.
+    # Un seul réseau : Traefik n'a pas besoin du label traefik.swarm.network / traefik.docker.network.
+    networks:
+      - traefik
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    deploy:
+      replicas: 1
+      # En Swarm, Traefik lit les labels du service (ici), pas ceux du conteneur.
+      labels:
+        - "traefik.enable=true"
+        # Le domaine et son www, couverts par le même certificat.
+        - "traefik.http.routers.portfolio.rule=Host(`${DOMAIN:-zineddine-aitrabah.com}`) || Host(`www.${DOMAIN:-zineddine-aitrabah.com}`)"
+        - "traefik.http.routers.portfolio.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+        - "traefik.http.routers.portfolio.tls=true"
+        - "traefik.http.routers.portfolio.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+        # www.domaine → domaine, redirection permanente (les $$ échappent le $ pour Docker).
+        - "traefik.http.routers.portfolio.middlewares=portfolio-www"
+        - "traefik.http.middlewares.portfolio-www.redirectregex.regex=^https://www\\.(.+)"
+        - "traefik.http.middlewares.portfolio-www.redirectregex.replacement=https://$${1}"
+        - "traefik.http.middlewares.portfolio-www.redirectregex.permanent=true"
+        - "traefik.http.services.portfolio.loadbalancer.server.port=3000"
+      update_config:
+        # La nouvelle version démarre avant l'arrêt de l'ancienne : pas de coupure, retour arrière si elle échoue.
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+      rollback_config:
+        order: start-first
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        limits:
+          memory: 512M
+
+networks:
+  traefik:
+    # Le réseau overlay de Traefik, créé en dehors de cette stack.
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik-public}

@@ -12,7 +12,7 @@ import {
 
 /*
  * Tout le contenu du site vit ici : les sections ne font que l'afficher.
- * Le site s'adresse à des clients (startups, PME, agences) : on parle de leurs
+ * Le site s'adresse à des clients : on parle de leurs
  * besoins et de ce qu'ils obtiennent, on vouvoie.
  */
 
@@ -26,9 +26,14 @@ export const profile = {
     linkedin: "https://www.linkedin.com/in/zineddine-ait-rabah-9a3108172/",
     github: "https://github.com/ZizouAR",
     responseTime: "24 h",
+    /** Adresse du site en ligne : balises pour Google, sitemap, robots.txt. */
+    siteUrl: "https://zineddine-aitrabah.com",
 } as const
 
 export const QUOTE_ANCHOR = "#devis"
+
+/** Champ invisible du formulaire de devis : un visiteur le laisse vide, un robot le remplit. */
+export const QUOTE_HONEYPOT = "website"
 
 export interface PageSection {
     /** L'`id` de la section dans la page. */
@@ -45,7 +50,6 @@ export const sections: ReadonlyArray<PageSection> = [
     { id: "services", label: "Services" },
     { id: "pourquoi", label: "Pourquoi moi" },
     { id: "methode", label: "Méthode" },
-    { id: "realisations", label: "Réalisations" },
     { id: "a-propos", label: "À propos" },
     { id: "faq", label: "FAQ" },
     { id: "devis", label: "Devis" },
@@ -60,7 +64,7 @@ export const reassurances = [
 
 export const stats = [
     { value: "5+", label: "ans d’expérience" },
-    { value: "≈ 10", label: "projets web pilotés" },
+    { value: "≈ 10", label: "projets pilotés" },
     { value: "Bac +5", label: "ingénieur diplômé du CESI" },
 ] as const
 
@@ -269,82 +273,6 @@ export const steps: ReadonlyArray<Step> = [
     {
         title: "Mise en ligne & suivi",
         text: "Je déploie votre application, vous accompagne dans sa prise en main et en assure la maintenance si vous le souhaitez.",
-    },
-]
-
-/* ------------------------------------------------------------------ */
-/* Réalisations                                                        */
-/* ------------------------------------------------------------------ */
-
-export type CaseStudyIcon = "web" | "mobile" | "business"
-
-export interface CaseStudy {
-    icon: CaseStudyIcon
-    title: string
-    sector: string
-    need: string
-    solution: string
-    tech: ReadonlyArray<string>
-    /** Où et quand : ces projets ont été menés en entreprise, on le dit. */
-    context: string
-}
-
-export const caseStudies: ReadonlyArray<CaseStudy> = [
-    {
-        icon: "business",
-        title: "Gestion de force de vente",
-        sector: "Télécoms",
-        need: "Un fournisseur de téléphonie voulait piloter ses commerciaux, son catalogue et ses stocks dans un seul outil.",
-        solution:
-            "Une plateforme web (catalogue, stocks, comptabilité) et une application mobile pour les délégués sur le terrain.",
-        tech: ["Laravel", "React Native", "Expo"],
-        context: "Chez NetBeOpen · 2020",
-    },
-    {
-        icon: "mobile",
-        title: "Réseau social de voyage",
-        sector: "Tourisme",
-        need: "Une agence de voyages voulait offrir à ses voyageurs une application pour réserver, partager et échanger.",
-        solution:
-            "Une application iOS et Android avec réservation, stories et messagerie instantanée, pilotée depuis un back-office.",
-        tech: ["React Native", "Firebase"],
-        context: "Chez TalabaStore · 2020",
-    },
-    {
-        icon: "business",
-        title: "ERP de livraison",
-        sector: "Logistique",
-        need: "Une entreprise de livraison avait besoin de faire évoluer son ERP web au rythme de son activité.",
-        solution: "De nouvelles fonctionnalités et la maintenance de l’ERP, sans interrompre l’activité en production.",
-        tech: [],
-        context: "Chez TalabaStore · 2022",
-    },
-    {
-        icon: "web",
-        title: "Logiciel de cabinet d’avocats",
-        sector: "Juridique",
-        need: "Un cabinet d’avocats voulait suivre ses dossiers et produire ses documents plus vite.",
-        solution: "Un logiciel de suivi des affaires qui génère automatiquement les documents juridiques.",
-        tech: ["Laravel"],
-        context: "Chez NetBeOpen · 2019",
-    },
-    {
-        icon: "web",
-        title: "Enchères en ligne",
-        sector: "E-commerce",
-        need: "Un projet de vente aux enchères sur internet, à concevoir de zéro.",
-        solution: "Une application web d’enchères en ligne, développée de bout en bout.",
-        tech: [],
-        context: "Chez TalabaStore · 2022",
-    },
-    {
-        icon: "web",
-        title: "Veille stratégique automatisée",
-        sector: "Veille",
-        need: "Surveiller son marché sans y passer des heures chaque semaine.",
-        solution: "Un outil qui collecte automatiquement les informations utiles sur le web (web scraping).",
-        tech: ["Laravel"],
-        context: "Chez NetBeOpen · 2019",
     },
 ]
 
