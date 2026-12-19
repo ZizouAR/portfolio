@@ -50,6 +50,7 @@ export const sections: ReadonlyArray<PageSection> = [
     { id: "services", label: "Services" },
     { id: "pourquoi", label: "Pourquoi moi" },
     { id: "methode", label: "Méthode" },
+    { id: "realisations", label: "Réalisations" },
     { id: "a-propos", label: "À propos" },
     { id: "faq", label: "FAQ" },
     { id: "devis", label: "Devis" },
@@ -273,6 +274,109 @@ export const steps: ReadonlyArray<Step> = [
     {
         title: "Mise en ligne & suivi",
         text: "Je déploie votre application, vous accompagne dans sa prise en main et en assure la maintenance si vous le souhaitez.",
+    },
+]
+
+/* ------------------------------------------------------------------ */
+/* Réalisations                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface ProjectImage {
+    /** Fichier dans public/realisations/ : capture d'écran ou illustration, format 16:10 (ex. 1200 × 750). */
+    src: string
+    /** Ce que montre l'image, pour les lecteurs d'écran et Google. */
+    alt: string
+}
+
+export interface CaseStudy {
+    title: string
+    sector: string
+    /** Le descriptif, en deux temps : le besoin du client, puis ce qui a été livré. */
+    need: string
+    solution: string
+    tech: ReadonlyArray<string>
+    /** Où et quand : ces projets ont été menés en entreprise, on le dit. */
+    context: string
+    /** Obligatoire : chaque réalisation a son image. */
+    image: ProjectImage
+    /** Le projet en ligne (site, fiche App Store / Play Store…), s'il est public. */
+    url?: string
+}
+
+export const caseStudies: ReadonlyArray<CaseStudy> = [
+    {
+        title: "Gestion de force de vente",
+        sector: "Télécoms",
+        need: "Un fournisseur de téléphonie voulait piloter ses commerciaux, son catalogue et ses stocks dans un seul outil.",
+        solution:
+            "Une plateforme web (catalogue, stocks, comptabilité) et une application mobile pour les délégués sur le terrain.",
+        tech: ["Laravel", "React Native", "Expo"],
+        context: "Chez NetBeOpen · 2020",
+        image: {
+            src: "/realisations/force-de-vente.svg",
+            alt: "Illustration : tableau de bord des ventes et application mobile des délégués commerciaux",
+        },
+    },
+    {
+        title: "Réseau social de voyage",
+        sector: "Tourisme",
+        need: "Une agence de voyages voulait offrir à ses voyageurs une application pour réserver, partager et échanger.",
+        solution:
+            "Une application iOS et Android avec réservation, stories et messagerie instantanée, pilotée depuis un back-office.",
+        tech: ["React Native", "Firebase"],
+        context: "Chez TalabaStore · 2020",
+        image: {
+            src: "/realisations/reseau-social-voyage.svg",
+            alt: "Illustration : application mobile de voyage avec stories, publications et messagerie",
+        },
+    },
+    {
+        title: "ERP de livraison",
+        sector: "Logistique",
+        need: "Une entreprise de livraison avait besoin de faire évoluer son ERP web au rythme de son activité.",
+        solution: "De nouvelles fonctionnalités et la maintenance de l’ERP, sans interrompre l’activité en production.",
+        tech: [],
+        context: "Chez TalabaStore · 2022",
+        image: {
+            src: "/realisations/erp-livraison.svg",
+            alt: "Illustration : carte des tournées de livraison et suivi de l’état des colis",
+        },
+    },
+    {
+        title: "Logiciel de cabinet d’avocats",
+        sector: "Juridique",
+        need: "Un cabinet d’avocats voulait suivre ses dossiers et produire ses documents plus vite.",
+        solution: "Un logiciel de suivi des affaires qui génère automatiquement les documents juridiques.",
+        tech: ["Laravel"],
+        context: "Chez NetBeOpen · 2019",
+        image: {
+            src: "/realisations/cabinet-avocats.svg",
+            alt: "Illustration : liste des dossiers du cabinet et document juridique généré automatiquement",
+        },
+    },
+    {
+        title: "Enchères en ligne",
+        sector: "E-commerce",
+        need: "Un projet de vente aux enchères sur internet, à concevoir de zéro.",
+        solution: "Une application web d’enchères en ligne, développée de bout en bout.",
+        tech: [],
+        context: "Chez TalabaStore · 2022",
+        image: {
+            src: "/realisations/encheres-en-ligne.svg",
+            alt: "Illustration : catalogue de lots aux enchères avec offres et compte à rebours",
+        },
+    },
+    {
+        title: "Veille stratégique automatisée",
+        sector: "Veille",
+        need: "Surveiller son marché sans y passer des heures chaque semaine.",
+        solution: "Un outil qui collecte automatiquement les informations utiles sur le web (web scraping).",
+        tech: ["Laravel"],
+        context: "Chez NetBeOpen · 2019",
+        image: {
+            src: "/realisations/veille-strategique.svg",
+            alt: "Illustration : fil d’articles collectés, courbe de tendance et alerte de veille",
+        },
     },
 ]
 
