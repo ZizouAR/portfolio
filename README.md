@@ -29,6 +29,7 @@ Tout le texte du site est dans `app/data/profile.ts`, les sections ne font que l
 | Services | `services` |
 | Arguments « Pourquoi moi » | `strengths` |
 | Étapes d'un projet | `steps` |
+| Réalisations (titre, descriptif, image obligatoire, lien facultatif) | `caseStudies` (+ images dans `public/realisations/`) |
 | Références (section dédiée) | `references` (+ `public/logos/`) |
 | Parcours (« À propos ») | `experiences` |
 | FAQ | `faq` |
