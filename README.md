@@ -59,52 +59,66 @@ Les robots qui remplissent le champ invisible `website` sont ignorés sans envoi
 
 ## Déployer
 
-Le site tourne dans un conteneur Docker, déployé en stack Docker Swarm depuis Portainer.
+Le site tourne dans un conteneur Docker, déployé en stack Docker Swarm depuis Portainer, derrière Traefik.
+**Chaque push sur `main` le met en ligne** (`.github/workflows/deploy.yml`) :
 
-- `Dockerfile` : construit l'image de production (Next.js en sortie `standalone`, Node 24, utilisateur non root).
-- `docker-compose.yml` : la stack Swarm (1 réplique, mise à jour sans coupure, retour arrière automatique).
+1. lint du code ;
+2. construction de l'image (`Dockerfile` : Next.js en sortie `standalone`, Node 24, utilisateur non root) ;
+3. envoi sur `ghcr.io/zizouar/portfolio`, avec deux tags : `latest` et le SHA du commit ;
+4. appel du webhook Portainer du service, qui le redéploie avec l'image de ce commit. La nouvelle version démarre
+   avant l'arrêt de l'ancienne ; si elle ne démarre pas, Swarm revient à l'ancienne.
 
-Swarm ne construit pas d'image : on la construit, on la pousse sur un registre, puis la stack la récupère.
+Le suivi des déploiements est dans l'onglet *Actions* du dépôt GitHub.
 
-**1. Construire et pousser l'image** (registre GitHub, `ghcr.io`) :
+### Mise en place (une seule fois)
 
-```bash
-# Une fois : se connecter avec un token GitHub ayant le droit write:packages
-echo <TOKEN> | docker login ghcr.io -u <utilisateur-github> --password-stdin
+**1. Première image.** Le premier push du workflow construit et pousse l'image (sans secret Portainer, il s'arrête
+là, avec un avertissement).
 
-docker build -t ghcr.io/zizouar/portfolio:latest .
-docker push ghcr.io/zizouar/portfolio:latest
-```
+**2. Rendre l'image publique.** Un paquet ghcr.io est privé à sa création, même si le dépôt est public. Sur GitHub :
+profil → *Packages* → `portfolio` → *Package settings* → *Change visibility* → *Public* (irréversible ; l'image ne
+contient aucun secret). Sinon, la garder privée et déclarer `ghcr.io` dans Portainer (*Registries*) avec un token
+GitHub ayant le droit `read:packages`.
 
-Si le serveur n'a pas la même architecture que la machine qui construit (ex. serveur ARM), ajouter
-`--platform linux/amd64` ou `linux/arm64` au `docker build`.
-
-**2. Créer la stack dans Portainer** : *Stacks → Add stack*, coller `docker-compose.yml` (ou pointer sur le dépôt
-git), puis dans *Environment variables* :
+**3. Créer la stack dans Portainer** : *Stacks → Add stack*, nom `portfolio`, coller `docker-compose.yml`, puis dans
+*Environment variables* :
 
 | Variable | |
 |---|---|
-| `DOMAIN` | nom de domaine du site, `zineddine-aitrabah.com` par défaut (le `www` y redirige) |
 | `RESEND_API_KEY` | obligatoire, le déploiement échoue sans elle |
 | `QUOTE_TO_EMAIL`, `QUOTE_FROM_EMAIL` | facultatives (voir « Formulaire de devis ») |
+| `DOMAIN` | nom de domaine du site, `zineddine-aitrabah.com` par défaut (le `www` y redirige) |
 | `TRAEFIK_NETWORK` | réseau overlay de Traefik, `traefik-public` par défaut |
 | `TRAEFIK_ENTRYPOINT` | entrypoint HTTPS de Traefik, `websecure` par défaut |
 | `TRAEFIK_CERTRESOLVER` | resolver de certificats de Traefik, `letsencrypt` par défaut |
 | `IMAGE` | autre image ou tag, `ghcr.io/zizouar/portfolio:latest` par défaut |
 
-Si le paquet ghcr.io est privé, déclarer le registre dans Portainer (*Registries*) pour que les nœuds puissent tirer
-l'image.
-
-**3. Traefik** : la stack se branche sur Traefik (v2 ou v3, fournisseur Swarm) par les labels du service ; aucun
-port n'est ouvert sur les nœuds. Les trois noms `TRAEFIK_*` doivent correspondre à la configuration de Traefik :
+Les trois noms `TRAEFIK_*` doivent correspondre à la configuration de Traefik (v2 ou v3, fournisseur Swarm) :
 
 - le réseau : `docker network ls --filter driver=overlay` sur un manager ;
 - l'entrypoint et le resolver : dans la config statique de Traefik, `--entrypoints.<nom>.address=:443` et
   `--certificatesresolvers.<nom>.acme…` (ou leurs équivalents dans `traefik.yml`).
 
-Le DNS du domaine doit pointer vers le Swarm avant le déploiement, pour que Let's Encrypt délivre le certificat.
-La redirection HTTP → HTTPS n'est pas dans cette stack : elle se règle d'habitude une fois pour toutes dans Traefik,
-sur l'entrypoint HTTP.
+Aucun port n'est ouvert sur les nœuds : seul Traefik atteint le site. Le DNS du domaine doit pointer vers le Swarm
+pour que Let's Encrypt délivre le certificat. La redirection HTTP → HTTPS se règle dans Traefik, sur l'entrypoint
+HTTP.
 
-**Mettre à jour le site** : reconstruire et pousser l'image, puis dans Portainer *Update the stack* en cochant
-*Re-pull image*. La nouvelle version démarre avant l'arrêt de l'ancienne.
+**4. Brancher le webhook.** Dans Portainer : *Services* → `portfolio_web` → activer *Service webhook* → *Copy link*.
+Sur GitHub : *Settings → Secrets and variables → Actions → New repository secret*, nom `PORTAINER_WEBHOOK_URL`, valeur
+le lien copié. Portainer doit être joignable depuis internet : c'est GitHub qui appelle le webhook. Le lien suffit à
+redéployer le site : il reste dans les secrets, nulle part ailleurs.
+
+### Revenir à une version précédente
+
+Dans Portainer, *Services* → `portfolio_web` → *Rollback*, ou appeler le webhook avec le SHA d'un commit précédent :
+`curl -X POST "<webhook>?tag=<sha>"`.
+
+### Sans la CI
+
+```bash
+echo <TOKEN> | docker login ghcr.io -u <utilisateur-github> --password-stdin   # token avec write:packages
+docker build -t ghcr.io/zizouar/portfolio:latest .
+docker push ghcr.io/zizouar/portfolio:latest
+```
+
+Puis dans Portainer, *Update the stack* en cochant *Re-pull image*.
