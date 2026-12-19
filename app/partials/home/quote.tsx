@@ -164,7 +164,7 @@ const QuoteForm = () => {
                     <label htmlFor="name" className={LABEL_CLASS}>
                         Nom complet
                     </label>
-                    <input id="name" name="name" autoComplete="name" value={request.name} onChange={handleChange} required placeholder="Karim Benali" className={FIELD_CLASS} />
+                    <input id="name" name="name" autoComplete="name" value={request.name} onChange={handleChange} required className={FIELD_CLASS} />
                 </div>
                 <div className="space-y-2">
                     <label htmlFor="company" className={LABEL_CLASS}>
