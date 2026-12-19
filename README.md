@@ -65,8 +65,8 @@ Le site tourne dans un conteneur Docker, déployé en stack Docker Swarm depuis 
 1. lint du code ;
 2. construction de l'image (`Dockerfile` : Next.js en sortie `standalone`, Node 24, utilisateur non root) ;
 3. envoi sur `ghcr.io/zizouar/portfolio`, avec deux tags : `latest` et le SHA du commit ;
-4. appel du webhook Portainer du service, qui le redéploie avec l'image de ce commit. La nouvelle version démarre
-   avant l'arrêt de l'ancienne ; si elle ne démarre pas, Swarm revient à l'ancienne.
+4. appel du webhook de la stack Portainer, qui relit le dépôt et redéploie la stack avec l'image `latest`, retéléchargée.
+   La nouvelle version démarre avant l'arrêt de l'ancienne ; si elle ne démarre pas, Swarm revient à l'ancienne.
 
 Le suivi des déploiements est dans l'onglet *Actions* du dépôt GitHub.
 
@@ -80,8 +80,17 @@ profil → *Packages* → `portfolio` → *Package settings* → *Change visibil
 contient aucun secret). Sinon, la garder privée et déclarer `ghcr.io` dans Portainer (*Registries*) avec un token
 GitHub ayant le droit `read:packages`.
 
-**3. Créer la stack dans Portainer** : *Stacks → Add stack*, nom `portfolio`, coller `docker-compose.yml`, puis dans
-*Environment variables* :
+**3. Créer la stack dans Portainer, depuis le dépôt git** (le webhook de stack n'existe que pour une stack liée à un
+dépôt) : *Stacks → Add stack*, nom `portfolio`, méthode *Repository* :
+
+- *Repository URL* : `https://github.com/ZizouAR/portfolio` (dépôt public : pas d'authentification) ;
+- *Repository reference* : `refs/heads/main` ;
+- *Compose path* : `docker-compose.yml` ;
+- *GitOps updates* activé, *Mechanism* : **Webhook** (pas *Polling* : il redéploierait avant que l'image soit
+  construite), avec **Re-pull image** et **Force redeployment** cochés. Sans *Re-pull image*, Portainer garde
+  l'ancienne image `latest` ; sans *Force redeployment*, une relance de la CI sur le même commit ne redéploie rien.
+
+Puis dans *Environment variables* :
 
 | Variable | |
 |---|---|
@@ -103,15 +112,17 @@ Aucun port n'est ouvert sur les nœuds : seul Traefik atteint le site. Le DNS du
 pour que Let's Encrypt délivre le certificat. La redirection HTTP → HTTPS se règle dans Traefik, sur l'entrypoint
 HTTP.
 
-**4. Brancher le webhook.** Dans Portainer : *Services* → `portfolio_web` → activer *Service webhook* → *Copy link*.
+**4. Brancher le webhook.** Une fois la stack **déployée** (un lien copié avant le déploiement n'est pas enregistré) :
+*Stacks* → `portfolio` → section *GitOps updates* → copier l'URL du webhook (`https://<portainer>/api/stacks/webhooks/<id>`).
 Sur GitHub : *Settings → Secrets and variables → Actions → New repository secret*, nom `PORTAINER_WEBHOOK_URL`, valeur
 le lien copié. Portainer doit être joignable depuis internet : c'est GitHub qui appelle le webhook. Le lien suffit à
 redéployer le site : il reste dans les secrets, nulle part ailleurs.
 
 ### Revenir à une version précédente
 
-Dans Portainer, *Services* → `portfolio_web` → *Rollback*, ou appeler le webhook avec le SHA d'un commit précédent :
-`curl -X POST "<webhook>?tag=<sha>"`.
+Dans Portainer, *Services* → `portfolio_web` → *Rollback*. Ou, pour fixer une version : dans les variables de la stack,
+`IMAGE=ghcr.io/zizouar/portfolio:<sha du commit>` puis *Update the stack* (chaque image garde aussi le tag de son
+commit) ; remettre `IMAGE` vide pour revenir à `latest`.
 
 ### Sans la CI
 

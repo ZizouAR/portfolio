@@ -58,7 +58,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Redeploy (Portainer webhook)
+      - name: Redeploy (Portainer stack webhook)
+        # Webhook de la stack (GitOps) : Portainer relit le dépôt et redéploie la stack, en retéléchargeant
+        # l'image latest (options « Re-pull image » et « Force redeployment » de la stack, voir README).
         env:
           PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
         run: |
@@ -66,5 +68,5 @@ jobs:
             echo "::warning::Secret PORTAINER_WEBHOOK_URL absent : image poussée sur ghcr.io, mais rien n'est redéployé."
             exit 0
           fi
-          curl --fail-with-body --silent --show-error --max-time 60 -X POST "${PORTAINER_WEBHOOK_URL}?tag=${GITHUB_SHA}"
-          echo "Service redéployé avec l'image ${IMAGE}:${GITHUB_SHA}"
+          curl --fail-with-body --silent --show-error --max-time 120 -X POST "$PORTAINER_WEBHOOK_URL"
+          echo "Stack redéployée avec ${IMAGE}:latest (commit ${GITHUB_SHA})"
