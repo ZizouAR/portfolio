@@ -22,7 +22,7 @@ export const profile = {
     role: "Ingénieur logiciel indépendant",
     city: "Alger",
     location: "Alger, Algérie",
-    email: "zineddinedj.aitrabah@gmail.com",
+    email: "contact@zineddine-aitrabah.com",
     linkedin: "https://www.linkedin.com/in/zineddine-ait-rabah-9a3108172/",
     github: "https://github.com/ZizouAR",
     responseTime: "24 h",
